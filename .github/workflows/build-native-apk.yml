@@ -287,6 +287,13 @@ jobs:
           from pathlib import Path
           path = Path("native-dayflow/app/src/androidTest/java/app/dayflow/android/DayflowNativeUiTest.kt")
           source = path.read_text(encoding="utf-8")
+          # The native screen keeps an infinite Compose animation alive; stop the test clock from waiting forever on Espresso idling.
+          test_setup = "        compose.mainClock.autoAdvance = false\\n        compose.waitForIdle()\\n"
+          if "compose.mainClock.autoAdvance = false" not in source:
+              import re
+              source, count = re.subn(r"(@Test\\s+fun\\s+nativeNavigationOpensAlarmEditorAndSettings\\([^)]*\\)\\s*\\{\\n)", r"\\1" + test_setup, source, count=1)
+              if count != 1:
+                  raise SystemExit("Could not anchor Compose idling fix in native UI test.")
           click_import = "import androidx.compose.ui.test.performClick"
           scroll_import = "import androidx.compose.ui.test.performScrollTo"
           if scroll_import not in source:
