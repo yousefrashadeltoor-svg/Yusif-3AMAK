@@ -291,10 +291,13 @@ jobs:
           test_setup = "        compose.mainClock.autoAdvance = false\\n        compose.waitForIdle()\\n"
           if "compose.mainClock.autoAdvance = false" not in source:
               import re
-              pattern = r"((?:@[^\\n]+\\n\\s*)*fun\\s+nativeNavigationOpensAlarmEditorAndSettings\\s*\\([^)]*\\)\\s*\\{\\n)"
-              source, count = re.subn(pattern, r"\\1" + test_setup, source, count=1)
-              if count != 1:
-                  raise SystemExit("Could not anchor Compose idling fix in native UI test; function body/signature not found.")
+              name = "nativeNavigationOpensAlarmEditorAndSettings"
+              match = re.search(r"(?m)^\\s*fun\\s+" + re.escape(name) + r"\\s*\\([^)]*\\)\\s*\\{", source)
+              if not match:
+                  raise SystemExit("Could not anchor Compose idling fix in native UI test; named test function not found.")
+              insert_at = match.end()
+              if not source.startswith(test_setup, insert_at):
+                  source = source[:insert_at] + "\\n" + test_setup.rstrip("\\n") + source[insert_at:]
           click_import = "import androidx.compose.ui.test.performClick"
           scroll_import = "import androidx.compose.ui.test.performScrollTo"
           if scroll_import not in source:
