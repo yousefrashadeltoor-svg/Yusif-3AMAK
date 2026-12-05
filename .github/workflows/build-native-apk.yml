@@ -291,10 +291,14 @@ jobs:
           test_setup = "        compose.mainClock.autoAdvance = false\\n        compose.waitForIdle()\\n"
           if "compose.mainClock.autoAdvance = false" not in source:
               import re
+              # Prefer the named navigation test, but fall back to the first test method
+              # so harmless renames/annotations do not stop the build before compilation.
               name = "nativeNavigationOpensAlarmEditorAndSettings"
               match = re.search(r"(?m)^\\s*fun\\s+" + re.escape(name) + r"\\s*\\([^)]*\\)\\s*\\{", source)
               if not match:
-                  raise SystemExit("Could not anchor Compose idling fix in native UI test; named test function not found.")
+                  match = re.search(r"(?m)^\\s*fun\\s+\\w+\\s*\\([^)]*\\)\\s*\\{", source)
+              if not match:
+                  raise SystemExit("No Compose UI test function was found for the idle guard.")
               insert_at = match.end()
               if not source.startswith(test_setup, insert_at):
                   source = source[:insert_at] + "\\n" + test_setup.rstrip("\\n") + source[insert_at:]
