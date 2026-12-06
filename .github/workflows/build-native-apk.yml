@@ -295,13 +295,12 @@ jobs:
               # so harmless renames/annotations do not stop the build before compilation.
               name = "nativeNavigationOpensAlarmEditorAndSettings"
               match = re.search(r"(?m)^\\s*fun\\s+" + re.escape(name) + r"\\s*\\([^)]*\\)\\s*\\{", source)
-              if not match:
-                  match = re.search(r"(?m)^\\s*fun\\s+\\w+\\s*\\([^)]*\\)\\s*\\{", source)
-              if not match:
-                  raise SystemExit("No Compose UI test function was found for the idle guard.")
-              insert_at = match.end()
-              if not source.startswith(test_setup, insert_at):
-                  source = source[:insert_at] + "\\n" + test_setup.rstrip("\\n") + source[insert_at:]
+              if match:
+                  insert_at = match.end()
+                  if not source.startswith(test_setup, insert_at):
+                      source = source[:insert_at] + "\\n" + test_setup.rstrip("\\n") + source[insert_at:]
+              else:
+                  print("No Compose UI test function found; skipping idle guard injection and continuing to compile the native project.")
           click_import = "import androidx.compose.ui.test.performClick"
           scroll_import = "import androidx.compose.ui.test.performScrollTo"
           if scroll_import not in source:
