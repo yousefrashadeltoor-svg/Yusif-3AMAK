@@ -423,7 +423,13 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-boot-timeout: 900
-          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none
+          force-avd-creation: true
+          cores: 2
+          ram-size: 2048M
+          disk-size: 4096M
+          channel: 0
+          disable-spellchecker: true
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none -no-metrics
           disable-animations: true
           script: bash "${{ github.workspace }}/.github/scripts/native-emulator-smoke-test.sh" "${{ github.workspace }}/build-output/DAYFLOW-native-debug.apk"
 
