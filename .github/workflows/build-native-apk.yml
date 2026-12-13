@@ -431,6 +431,8 @@ jobs:
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none -no-metrics -wipe-data
           disable-animations: true
           script: bash "${{ github.workspace }}/.github/scripts/native-emulator-smoke-test.sh" "${{ github.workspace }}/build-output/DAYFLOW-native-debug.apk"
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
 
       - name: Upload native APK and full project source
         if: success()
