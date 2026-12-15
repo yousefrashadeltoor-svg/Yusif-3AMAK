@@ -288,7 +288,7 @@ jobs:
           path = Path("native-dayflow/app/src/androidTest/java/app/dayflow/android/DayflowNativeUiTest.kt")
           source = path.read_text(encoding="utf-8")
           # The native screen keeps an infinite Compose animation alive; stop the test clock from waiting forever on Espresso idling.
-          test_setup = "        compose.mainClock.autoAdvance = false\\n        compose.waitForIdle()\\n"
+          test_setup = "        compose.mainClock.autoAdvance = false" + chr(10) + "        compose.mainClock.advanceUntilIdle()" + chr(10)
           if "compose.mainClock.autoAdvance = false" not in source:
               import re
               # Prefer the named navigation test, but fall back to the first test method
@@ -298,7 +298,7 @@ jobs:
               if match:
                   insert_at = match.end()
                   if not source.startswith(test_setup, insert_at):
-                      source = source[:insert_at] + "\\n" + test_setup.rstrip("\\n") + source[insert_at:]
+                      source = source[:insert_at] + chr(10) + test_setup.rstrip(chr(10)) + source[insert_at:]
               else:
                   print("No Compose UI test function found; skipping idle guard injection and continuing to compile the native project.")
           click_import = "import androidx.compose.ui.test.performClick"
