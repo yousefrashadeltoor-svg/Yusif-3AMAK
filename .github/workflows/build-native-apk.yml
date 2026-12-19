@@ -322,6 +322,17 @@ jobs:
                'compose.onNodeWithText("إضافة المياه والمنبهات").performScrollTo().assertIsDisplayed()'),
           ):
               source = source.replace(old, new, 1)
+          # AnimatedContent uses the test clock; with autoAdvance disabled, advance each navigation transition explicitly.
+          for action in (
+              'compose.onNodeWithText("المنبهات").performClick()',
+              'compose.onNodeWithText("حسابي").performClick()',
+              'compose.onNodeWithContentDescription("الأدوات").performClick()',
+              'compose.onNodeWithText("معاينة").performScrollTo().performClick()',
+          ):
+              if source.count(action) != 1:
+                  raise SystemExit("Expected exactly one navigation action before clock synchronization: " + action)
+              if action + chr(10) + "        compose.mainClock.advanceTimeBy(1000)" not in source:
+                  source = source.replace(action, action + chr(10) + "        compose.mainClock.advanceTimeBy(1000)", 1)
           lines = source.splitlines()
           old_route = [
               '        compose.onNodeWithText("معاينة").performClick()',
