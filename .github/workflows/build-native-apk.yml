@@ -322,11 +322,20 @@ jobs:
                'compose.onNodeWithText("إضافة المياه والمنبهات").performScrollTo().assertIsDisplayed()'),
           ):
               source = source.replace(old, new, 1)
+          # Resolve the Tools tab using the selector actually present in the checked-in native test.
+          tools_candidates = (
+              'compose.onNodeWithContentDescription("الأدوات").performClick()',
+              'compose.onNodeWithText("الأدوات").performClick()',
+          )
+          matched_tools = [candidate for candidate in tools_candidates if source.count(candidate) == 1]
+          if len(matched_tools) != 1:
+              raise SystemExit("Expected exactly one Tools navigation selector; found " + str(len(matched_tools)))
+          tools_action = matched_tools[0]
           # AnimatedContent uses the test clock; with autoAdvance disabled, advance each navigation transition explicitly.
           for action in (
               'compose.onNodeWithText("المنبهات").performClick()',
               'compose.onNodeWithText("حسابي").performClick()',
-              'compose.onNodeWithContentDescription("الأدوات").performClick()',
+              tools_action,
               'compose.onNodeWithText("معاينة").performScrollTo().performClick()',
           ):
               if source.count(action) != 1:
@@ -340,7 +349,7 @@ jobs:
               '        compose.onNodeWithText("Your day, calmly").assertIsDisplayed()',
           ]
           new_route = [
-              '        compose.onNodeWithContentDescription("الأدوات").performClick()',
+              '        ' + tools_action,
               '        compose.onNodeWithText("معاينة").performScrollTo().performClick()',
               '        compose.onNodeWithText("معاينة الثيمات").assertIsDisplayed()',
           ]
@@ -352,7 +361,7 @@ jobs:
           source = chr(10).join(lines) + chr(10)
           required = (
               scroll_import,
-              'compose.onNodeWithContentDescription("الأدوات").performClick()',
+              tools_action,
               'compose.onNodeWithText("معاينة").performScrollTo().performClick()',
               'compose.onNodeWithText("معاينة الثيمات").assertIsDisplayed()',
           )
@@ -365,7 +374,7 @@ jobs:
           print("Native UI test follows Settings -> widgets -> Tools -> theme preview.")
           PY
           grep -Fq 'import androidx.compose.ui.test.performScrollTo' native-dayflow/app/src/androidTest/java/app/dayflow/android/DayflowNativeUiTest.kt
-          grep -Fq 'compose.onNodeWithContentDescription("الأدوات").performClick()' native-dayflow/app/src/androidTest/java/app/dayflow/android/DayflowNativeUiTest.kt
+          grep -Eq 'compose\.onNodeWith(ContentDescription|Text)\("الأدوات"\)\.performClick\(\)' native-dayflow/app/src/androidTest/java/app/dayflow/android/DayflowNativeUiTest.kt
           tar -czf build-output/DAYFLOW-native-source.tar.gz -C native-dayflow .
           (cd native-dayflow && zip -qr ../build-output/DAYFLOW-native-source.zip .)
           test -s native-dayflow/app/src/main/java/app/dayflow/android/MainActivity.kt
