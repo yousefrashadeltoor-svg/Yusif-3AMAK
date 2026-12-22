@@ -322,7 +322,21 @@ jobs:
                'compose.onNodeWithText("إضافة المياه والمنبهات").performScrollTo().assertIsDisplayed()'),
           ):
               source = source.replace(old, new, 1)
-          # Resolve the Tools tab using the selector actually present in the checked-in native test.
+          # Preserve the extracted test and navigation implementation before strict selector checks.
+          diagnostics = Path("build-output")
+          diagnostics.mkdir(parents=True, exist_ok=True)
+          (diagnostics / "DayflowNativeUiTest.before-repair.kt").write_text(source, encoding="utf-8")
+          ui_path = Path("native-dayflow/app/src/main/java/app/dayflow/android/ui/DayflowApp.kt")
+          if ui_path.is_file():
+              (diagnostics / "DayflowApp.navigation-source.kt").write_text(ui_path.read_text(encoding="utf-8"), encoding="utf-8")
+          selector_lines = [
+              line for line in source.splitlines()
+              if "onNodeWith" in line or "performClick" in line or "الأدوات" in line
+          ]
+          (diagnostics / "native-navigation-selector-diagnostic.txt").write_text(
+              "\\n".join(selector_lines) + "\\n", encoding="utf-8"
+          )
+          # Resolve the Tools tab using a selector verified in the extracted test source.
           tools_candidates = (
               'compose.onNodeWithContentDescription("الأدوات").performClick()',
               'compose.onNodeWithText("الأدوات").performClick()',
@@ -475,6 +489,9 @@ jobs:
           path: |
             build-output/DAYFLOW-native-source.zip
             build-output/DAYFLOW-native-source.tar.gz
+            build-output/DayflowNativeUiTest.before-repair.kt
+            build-output/DayflowApp.navigation-source.kt
+            build-output/native-navigation-selector-diagnostic.txt
             native-dayflow/app/build/reports/androidTests/connected/debug/
             native-dayflow/app/build/outputs/androidTest-results/connected/debug/
           if-no-files-found: warn
