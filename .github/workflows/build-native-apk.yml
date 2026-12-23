@@ -334,28 +334,26 @@ jobs:
               if "onNodeWith" in line or "performClick" in line or "الأدوات" in line
           ]
           (diagnostics / "native-navigation-selector-diagnostic.txt").write_text(
-              "\\n".join(selector_lines) + "\\n", encoding="utf-8"
+              "\n".join(selector_lines) + "\n", encoding="utf-8"
           )
-          # Resolve the Tools tab using a selector verified in the extracted test source.
-          tools_candidates = (
-              'compose.onNodeWithContentDescription("الأدوات").performClick()',
-              'compose.onNodeWithText("الأدوات").performClick()',
-          )
-          matched_tools = [candidate for candidate in tools_candidates if source.count(candidate) == 1]
-          if len(matched_tools) != 1:
-              raise SystemExit("Expected exactly one Tools navigation selector; found " + str(len(matched_tools)))
-          tools_action = matched_tools[0]
-          # AnimatedContent uses the test clock; with autoAdvance disabled, advance each navigation transition explicitly.
+          # Keep the route that the extracted UI test actually defines: Alarms -> Profile -> theme preview.
+          # The profile screen owns the theme-preview action; this test has no Tools-tab click.
           for action in (
               'compose.onNodeWithText("المنبهات").performClick()',
               'compose.onNodeWithText("حسابي").performClick()',
-              tools_action,
-              'compose.onNodeWithText("معاينة").performScrollTo().performClick()',
           ):
               if source.count(action) != 1:
-                  raise SystemExit("Expected exactly one navigation action before clock synchronization: " + action)
+                  raise SystemExit("Expected exactly one existing navigation action: " + action)
               if action + chr(10) + "        compose.mainClock.advanceTimeBy(1000)" not in source:
                   source = source.replace(action, action + chr(10) + "        compose.mainClock.advanceTimeBy(1000)", 1)
+          old_theme_action = 'compose.onNodeWithText("معاينة").performClick()'
+          theme_action = 'compose.onNodeWithText("معاينة").performScrollTo().performClick()'
+          if source.count(old_theme_action) == 1:
+              source = source.replace(old_theme_action, theme_action, 1)
+          elif source.count(theme_action) != 1:
+              raise SystemExit("Expected one Profile theme-preview action; refusing to invent a Tools navigation step.")
+          if theme_action + chr(10) + "        compose.mainClock.advanceTimeBy(1000)" not in source:
+              source = source.replace(theme_action, theme_action + chr(10) + "        compose.mainClock.advanceTimeBy(1000)", 1)
           lines = source.splitlines()
           old_route = [
               '        compose.onNodeWithText("معاينة").performClick()',
@@ -363,7 +361,6 @@ jobs:
               '        compose.onNodeWithText("Your day, calmly").assertIsDisplayed()',
           ]
           new_route = [
-              '        ' + tools_action,
               '        compose.onNodeWithText("معاينة").performScrollTo().performClick()',
               '        compose.onNodeWithText("معاينة الثيمات").assertIsDisplayed()',
           ]
@@ -371,7 +368,7 @@ jobs:
               idx = next(i for i in range(len(lines) - 2) if lines[i:i+3] == old_route)
               lines[idx:idx+3] = new_route
           elif not all(line in lines for line in new_route):
-              raise SystemExit("Theme preview test route did not match the known UI structure.")
+              raise SystemExit("Profile theme-preview route did not match the extracted test structure.")
           source = chr(10).join(lines) + chr(10)
           required = (
               scroll_import,
@@ -385,7 +382,7 @@ jobs:
           if 'compose.onNodeWithText("Your day, calmly").assertIsDisplayed()' in source:
               raise SystemExit("Ambiguous repeated theme preview text assertion remains.")
           path.write_text(source, encoding="utf-8")
-          print("Native UI test follows Settings -> widgets -> Tools -> theme preview.")
+          print("Native UI test follows Alarms -> Profile widgets -> Profile theme preview.")
           PY
           grep -Fq 'import androidx.compose.ui.test.performScrollTo' native-dayflow/app/src/androidTest/java/app/dayflow/android/DayflowNativeUiTest.kt
           grep -Eq 'compose\.onNodeWith(ContentDescription|Text)\("الأدوات"\)\.performClick\(\)' native-dayflow/app/src/androidTest/java/app/dayflow/android/DayflowNativeUiTest.kt
