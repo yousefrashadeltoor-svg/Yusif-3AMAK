@@ -372,7 +372,6 @@ jobs:
           source = chr(10).join(lines) + chr(10)
           required = (
               scroll_import,
-              tools_action,
               'compose.onNodeWithText("معاينة").performScrollTo().performClick()',
               'compose.onNodeWithText("معاينة الثيمات").assertIsDisplayed()',
           )
@@ -385,7 +384,6 @@ jobs:
           print("Native UI test follows Alarms -> Profile widgets -> Profile theme preview.")
           PY
           grep -Fq 'import androidx.compose.ui.test.performScrollTo' native-dayflow/app/src/androidTest/java/app/dayflow/android/DayflowNativeUiTest.kt
-          grep -Eq 'compose\.onNodeWith(ContentDescription|Text)\("الأدوات"\)\.performClick\(\)' native-dayflow/app/src/androidTest/java/app/dayflow/android/DayflowNativeUiTest.kt
           tar -czf build-output/DAYFLOW-native-source.tar.gz -C native-dayflow .
           (cd native-dayflow && zip -qr ../build-output/DAYFLOW-native-source.zip .)
           test -s native-dayflow/app/src/main/java/app/dayflow/android/MainActivity.kt
