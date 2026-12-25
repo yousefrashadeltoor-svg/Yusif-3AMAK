@@ -344,6 +344,15 @@ jobs:
                   raise SystemExit("Expected exactly one existing navigation action: " + action)
               if action + chr(10) + "        compose.mainClock.advanceTimeBy(1000)" not in source:
                   source = source.replace(action, action + chr(10) + "        compose.mainClock.advanceTimeBy(1000)", 1)
+          # The alarm editor is an AlertDialog with an enter transition. The test clock is paused,
+          # so advance it after opening the dialog before asserting its title/content.
+          alarm_editor_action = 'compose.onNodeWithText("منبه جديد").assertIsDisplayed().performClick()'
+          if source.count(alarm_editor_action) != 1:
+              raise SystemExit("Expected exactly one New alarm action before checking the editor dialog.")
+          alarm_editor_ready = alarm_editor_action + chr(10) + "        compose.mainClock.advanceTimeBy(1000)"
+          if alarm_editor_ready not in source:
+              source = source.replace(alarm_editor_action, alarm_editor_ready, 1)
+
           old_theme_action = 'compose.onNodeWithText("معاينة").performClick()'
           theme_action = 'compose.onNodeWithText("معاينة").performScrollTo().performClick()'
           if source.count(old_theme_action) == 1:
