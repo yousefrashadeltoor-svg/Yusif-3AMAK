@@ -418,22 +418,17 @@ jobs:
               source = source.replace(old_buttons, new_buttons, 1)
           elif new_buttons not in source:
               raise SystemExit("Expected widget action assertions not found.")
-          old_theme = (
-              '        compose.onNodeWithText("معاينة").performScrollTo().performClick()' + chr(10)
-              + '        compose.onNodeWithText("معاينة الثيمات").assertIsDisplayed()'
-          )
-          new_theme = (
+          theme_action = '        compose.onNodeWithText("معاينة").performScrollTo().performClick()'
+          new_theme_action = (
               '        compose.onNodeWithText("الأدوات").performClick()' + chr(10)
               + '        compose.mainClock.advanceTimeBy(1000)' + chr(10)
               + '        compose.onNode(hasScrollAction()).performScrollToNode(hasText("معاينة"))' + chr(10)
-              + '        compose.onNodeWithText("معاينة").performClick()' + chr(10)
-              + '        compose.mainClock.advanceTimeBy(1000)' + chr(10)
-              + '        compose.onNodeWithText("معاينة الثيمات").assertIsDisplayed()'
+              + '        compose.onNodeWithText("معاينة").performClick()'
           )
-          if old_theme in source:
-              source = source.replace(old_theme, new_theme, 1)
-          elif new_theme not in source:
-              raise SystemExit("Theme preview assertion block not found; refusing an unsafe rewrite.")
+          if source.count(theme_action) == 1:
+              source = source.replace(theme_action, new_theme_action, 1)
+          elif new_theme_action not in source:
+              raise SystemExit("Expected existing Tools theme-preview action; refusing a blind rewrite.")
           settings_assert = '        compose.onNodeWithText("الإعدادات").assertIsDisplayed()' + chr(10)
           profile_click = '        compose.onNodeWithText("حسابي").performClick()' + chr(10)
           if profile_click not in source:
