@@ -376,7 +376,7 @@ jobs:
               if token not in source:
                   raise SystemExit("Native UI test route correction missing: " + token)
           path.write_text(source, encoding="utf-8")
-          print("Native UI test follows Alarms -> Profile widgets -> Profile theme preview.")
+          print("Native UI test follows Alarms -> Settings widgets -> Tools theme preview.")
           PY
           grep -Fq 'import androidx.compose.ui.test.performScrollTo' native-dayflow/app/src/androidTest/java/app/dayflow/android/DayflowNativeUiTest.kt
           # The widget settings live in Profile, while theme preview lives in Tools.
@@ -419,7 +419,7 @@ jobs:
           elif new_buttons not in source:
               raise SystemExit("Expected widget action assertions not found.")
           old_theme = (
-              '        compose.onNodeWithText("معاينة").performClick()' + chr(10)
+              '        compose.onNodeWithText("معاينة").performScrollTo().performClick()' + chr(10)
               + '        compose.onNodeWithText("معاينة الثيمات").assertIsDisplayed()'
           )
           new_theme = (
