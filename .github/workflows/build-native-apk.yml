@@ -379,6 +379,79 @@ jobs:
           print("Native UI test follows Alarms -> Profile widgets -> Profile theme preview.")
           PY
           grep -Fq 'import androidx.compose.ui.test.performScrollTo' native-dayflow/app/src/androidTest/java/app/dayflow/android/DayflowNativeUiTest.kt
+          # The widget settings live in Profile, while theme preview lives in Tools.
+          # Scroll the LazyColumn itself to off-screen items; performScrollTo() cannot
+          # locate an item that has not yet been composed by LazyColumn.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("native-dayflow/app/src/androidTest/java/app/dayflow/android/DayflowNativeUiTest.kt")
+          source = path.read_text(encoding="utf-8")
+          imports = (
+              "import androidx.compose.ui.test.hasScrollAction",
+              "import androidx.compose.ui.test.hasText",
+              "import androidx.compose.ui.test.performScrollToNode",
+          )
+          anchor_import = "import androidx.compose.ui.test.assertIsDisplayed"
+          for item in imports:
+              if item not in source:
+                  if anchor_import not in source:
+                      raise SystemExit("Compose matcher import anchor missing.")
+                  source = source.replace(anchor_import, anchor_import + chr(10) + item, 1)
+          old_widget = '        compose.onNodeWithText("ويدجتس الشاشة الرئيسية").performScrollTo().assertIsDisplayed()'
+          new_widget = (
+              '        compose.onNode(hasScrollAction()).performScrollToNode(hasText("ويدجتس الشاشة الرئيسية"))' + chr(10)
+              + '        compose.onNodeWithText("ويدجتس الشاشة الرئيسية").assertIsDisplayed()'
+          )
+          if old_widget in source:
+              source = source.replace(old_widget, new_widget, 1)
+          elif new_widget not in source:
+              raise SystemExit("Expected Profile widget assertion not found; refusing a blind test rewrite.")
+          old_buttons = (
+              '        compose.onNodeWithText("إضافة ملخص اليوم").performScrollTo().assertIsDisplayed()' + chr(10)
+              + '        compose.onNodeWithText("إضافة المياه والمنبهات").performScrollTo().assertIsDisplayed()'
+          )
+          new_buttons = (
+              '        compose.onNodeWithText("إضافة ملخص اليوم").assertIsDisplayed()' + chr(10)
+              + '        compose.onNodeWithText("إضافة المياه والمنبهات").assertIsDisplayed()'
+          )
+          if old_buttons in source:
+              source = source.replace(old_buttons, new_buttons, 1)
+          elif new_buttons not in source:
+              raise SystemExit("Expected widget action assertions not found.")
+          old_theme = (
+              '        compose.onNodeWithText("معاينة").performClick()' + chr(10)
+              + '        compose.onNodeWithText("معاينة الثيمات").assertIsDisplayed()'
+          )
+          new_theme = (
+              '        compose.onNodeWithText("الأدوات").performClick()' + chr(10)
+              + '        compose.mainClock.advanceTimeBy(1000)' + chr(10)
+              + '        compose.onNode(hasScrollAction()).performScrollToNode(hasText("معاينة"))' + chr(10)
+              + '        compose.onNodeWithText("معاينة").performClick()' + chr(10)
+              + '        compose.mainClock.advanceTimeBy(1000)' + chr(10)
+              + '        compose.onNodeWithText("معاينة الثيمات").assertIsDisplayed()'
+          )
+          if old_theme in source:
+              source = source.replace(old_theme, new_theme, 1)
+          elif new_theme not in source:
+              raise SystemExit("Theme preview assertion block not found; refusing an unsafe rewrite.")
+          settings_assert = '        compose.onNodeWithText("الإعدادات").assertIsDisplayed()' + chr(10)
+          profile_click = '        compose.onNodeWithText("حسابي").performClick()' + chr(10)
+          if profile_click not in source:
+              raise SystemExit("Profile navigation click not found.")
+          if settings_assert not in source:
+              source = source.replace(profile_click, profile_click + settings_assert, 1)
+          for required in (
+              "performScrollToNode(hasText(\"ويدجتس الشاشة الرئيسية\"))",
+              'compose.onNodeWithText("الأدوات").performClick()',
+              "performScrollToNode(hasText(\"معاينة\"))",
+              'compose.onNodeWithText("معاينة الثيمات").assertIsDisplayed()',
+          ):
+              if required not in source:
+                  raise SystemExit("Corrected native UI route missing: " + required)
+          path.write_text(source, encoding="utf-8")
+          print("Corrected Compose test route: Alarms -> Settings widgets -> Tools theme preview.")
+          PY
+          grep -Fq 'import androidx.compose.ui.test.performScrollToNode' native-dayflow/app/src/androidTest/java/app/dayflow/android/DayflowNativeUiTest.kt
           tar -czf build-output/DAYFLOW-native-source.tar.gz -C native-dayflow .
           (cd native-dayflow && zip -qr ../build-output/DAYFLOW-native-source.zip .)
           test -s native-dayflow/app/src/main/java/app/dayflow/android/MainActivity.kt
